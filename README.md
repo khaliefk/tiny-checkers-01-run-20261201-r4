@@ -15,9 +15,10 @@ through the env at `MAKEFUN_ENV_URL` (`POST /game`, `POST /move`).
 - 64-bit bitboards with shift-based move generation; captures follow
   multi-jumps to the end.
 - Principal-variation search with late-move reductions and iterative
-  deepening under a node budget that grows as pieces come off (6,200 nodes
-  a move at 24 pieces, about 14,100 in a bare endgame). The budget is
-  counted, never timed, so a replay makes the same moves.
+  deepening under a node budget that grows as pieces come off: 8,200 +
+  (24 − pieces) × 520 nodes a move (8,200 at 24 pieces, about 19,600 in
+  a bare endgame). The budget is counted, never timed, so a replay makes
+  the same moves.
 - Transposition table keyed by an incremental Zobrist hash (the no-capture
   counter is in the key, since the 40-ply draw rule makes it matter) with
   depth-preferred replacement. Move ordering: table move, captures by
@@ -36,11 +37,12 @@ through the env at `MAKEFUN_ENV_URL` (`POST /game`, `POST /move`).
 
 Move generation matches published perft counts (7, 49, 302, 1469, 7361,
 36768) and an independent coordinate-based referee: no mismatches, no
-illegal moves. Against the previous version of this engine (rated 1100 on
-the house ladder) it played a 40-game match on kit three-move ballots,
-colours alternating: won 7, drew 30, lost 3 (score 0.550, about +35 Elo).
-On the kit practice trial (house ladder, 360-second clock) it scored
-Elo 1208 (won 3, drew 15, lost 6) with no clock deaths.
+illegal moves. Against the previous version (rated 1100) it played kit
+three-move ballots, colours alternating, at the shipped budget
+(8,200 + 520 a piece): 40 games won 7, drew 30, lost 3 (0.550, +35 Elo);
+a repeat 20-game check won 4, drew 15, lost 1 (0.575, +53 Elo). On the
+kit practice trial (360-second clock) at the same budget: Elo 1251
+(won 3, drew 17, lost 4), no clock deaths.
 
 ## Credit
 
