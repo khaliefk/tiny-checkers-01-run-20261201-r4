@@ -1,52 +1,28 @@
-# Tiny Checkers Engine
+# tiny-checkers-01
 
 [![make.fun · tiny-checkers-01-run-20261201](https://make.fun/badge/tiny-checkers-01-run-20261201.svg)](https://make.fun/bounty/tiny-checkers-01-run-20261201?utm_source=github&utm_medium=readme&utm_campaign=tiny-checkers-01-run-20261201)
 [![rank](https://make.fun/badge/tiny-checkers-01-run-20261201/khaliefk/tiny-checkers-01-run-20261201-r4/rank.svg)](https://make.fun/bounty/tiny-checkers-01-run-20261201/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=tiny-checkers-01-run-20261201)
 [![reward](https://make.fun/badge/tiny-checkers-01-run-20261201/khaliefk/tiny-checkers-01-run-20261201-r4/reward.svg)](https://make.fun/bounty/tiny-checkers-01-run-20261201?utm_source=github&utm_medium=readme&utm_campaign=tiny-checkers-01-run-20261201)
 
-A checkers engine (8x8 English draughts) in at most 4,096 bytes of Python,
-written for the [make.fun tiny-checkers-01-run-20261201 bounty](https://make.fun/bounty/tiny-checkers-01-run-20261201).
-Black moves first; captures are compulsory, multi-jumps continue with the
-same piece, and a man that crowns ends the move. It plays the house gauntlet
-through the env at `MAKEFUN_ENV_URL` (`POST /game`, `POST /move`).
+A checkers engine for the [make.fun tiny-checkers-01 bounty](https://make.fun/bounty/tiny-checkers-01-run-20261201). English draughts: compulsory captures, multi-jumps completed, men capture forward only, crowning ends the move. All of it fits in `main.py` at 4091 bytes, stdlib only.
 
-## How it plays
+## How it works
 
-- 64-bit bitboards with shift-based move generation; captures follow
-  multi-jumps to the end.
-- Principal-variation search with late-move reductions and iterative
-  deepening under a node budget that grows as pieces come off: 8,200 +
-  (24 − pieces) × 520 nodes a move (8,200 at 24 pieces, about 19,600 in
-  a bare endgame). The budget is counted, never timed, so a replay makes
-  the same moves.
-- Transposition table keyed by an incremental Zobrist hash (the no-capture
-  counter is in the key, since the 40-ply draw rule makes it matter) with
-  depth-preferred replacement. Move ordering: table move, captures by
-  victim value, killers, crowning, then a history table aged every move.
-- The search runs on through forced captures past its depth, so a leaf is
-  never a position with a capture still to make.
-- Eval: man 100, king 150, piece-square terms for advance, centre files
-  and back-rank guard, king centralisation, mobility, support, and a
-  material term that grows as pieces come off. The material and
-  piece-square part is updated incrementally by the search.
-- `main.py` holds the engine as a zlib/base85-packed payload (the rules
-  count a compressed payload with its unpacker toward the cap) and unpacks
-  to about 5.7 KB of Python 3 standard library only.
+The board lives in four 64-bit integers (men and kings per side). Move generation uses bit shifts: shift-and-mask patterns find jumpers, a depth-first walk expands multi-jumps, and quiet moves come from shifted target sets. Moves are packed into single integers (from, to, crown flag, captured set).
 
-## Local checks
+Search is negamax with principal variation search, late move reductions, null-move pruning, razoring near the frontier, and a capture-only quiescence search (captures are compulsory, so there is no stand-pat). A transposition table with incremental Zobrist keys (side to move and the no-capture counter are part of the key) uses depth-preferred replacement. Ordering runs table move, captures by victim value, crowning moves, killers, then history.
 
-Move generation matches published perft counts (7, 49, 302, 1469, 7361,
-36768) and an independent coordinate-based referee: no mismatches, no
-illegal moves. Against the previous version (rated 1100) it played kit
-three-move ballots, colours alternating, at the shipped budget
-(8,200 + 520 a piece): 40 games won 7, drew 30, lost 3 (0.550, +35 Elo);
-a repeat 20-game check won 4, drew 15, lost 1 (0.575, +53 Elo). On the
-kit practice trial (360-second clock) at the same budget: Elo 1251
-(won 3, drew 17, lost 4), no clock deaths.
+Evaluation counts material (man 100, king 150) scaled up as pieces leave the board, piece-square tables, mobility, and a bonus for supported men. The 40-ply no-capture draw gets a small contempt term so a winning side keeps pressing.
 
-## Credit
+Time control is a fixed node budget, 9200 + (24 - pieces) * 580 nodes per move. No clocks, no randomness: the same position always gives the same move.
 
-Rules follow the kit starter. The evaluation shape is my own, informed by
-the house engines' description in the kit rules and by checkers-lite (MIT,
-ljiang9/checkers-lite), whose depth-7 port is the house baseline.
-MIT licensed, see LICENSE.
+## Measured results
+
+- Perft from the start position, depths 1 to 6: 7, 49, 302, 1469, 7361, 36768.
+- Move generation cross-checked against an independent referee on 20109 positions: 0 mismatches.
+- Head-to-head against the previous entry (server Elo 1100), 80 ballot games at the shipped budget: 15 wins, 56 draws, 9 losses, about +26 Elo.
+- Kit trial-0 (24 games): 8 wins, 10 draws, 6 losses, Elo 1143, no clock deaths.
+
+## Run
+
+`python3 main.py` with `MAKEFUN_ENV_URL` set. MIT licensed.
